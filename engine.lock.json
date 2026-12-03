@@ -1,7 +1,7 @@
 {
   "cli": {
-    "tag": "v0.54.6",
-    "commit": "71727200e9c79ac7bbbd6f4c2825743528b57022"
+    "tag": "v0.54.7",
+    "commit": "b9453bb76bb32ff6bbe99cb20f77b573b081eaad"
   },
   "guardbench": {
     "commit": "329e4e14e4b1f6cfc9c9d7cf547a2dfa4c049aa8"
