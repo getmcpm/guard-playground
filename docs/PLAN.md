@@ -25,7 +25,7 @@ skills (explicitly gated behind the kill review's KILL branch).
 
 ## Doctrine constraints (each is a hard requirement)
 
-1. Keep pasted frames in the browser. [The page policy test](../test/page-policy.test.mjs) checks the same-origin policy on the shipped HTML.
+1. Keep pasted frames in the browser. At runtime, fetch only same-origin JSON. [The page policy test](../test/page-policy.test.mjs) checks the CSP declaration and its position in the shipped HTML.
 2. [The drift check](../scripts/check-engine.mjs) compares the committed engine to the pinned source. [The parity test](../test/parity.test.mjs) compares its verdicts with the published CLI.
 3. **A demo, not a score.** The page never publishes recall/FP numbers; it links to
    mcp-guardbench for scores. Copy on the page (use these sentences, they are checked
