@@ -16,12 +16,12 @@ GitHub Pages, not choices this repo made.
 See [`docs/PLAN.md`](docs/PLAN.md) for the full design, doctrine constraints,
 and verified technical facts this repo was built against.
 
-## Release checkpoint — 2026-12-03
+## Release checkpoint — 2026-12-07
 
 The browser engine source and CLI dependency are pinned to
-[v0.54.7](https://github.com/getmcpm/cli/releases/tag/v0.54.7), source
-`b9453bb76bb32ff6bbe99cb20f77b573b081eaad`. The installed CLI files match the authenticated npm
-archive (`sha256:58a5bcad7554f8c22971de82753ea51e6dda20594dcb4e289652511415554712`).
+[v0.54.8](https://github.com/getmcpm/cli/releases/tag/v0.54.8), source
+`887317bf8d186e81804f41b586bebc2f9a1298da`. The installed CLI files match the authenticated npm
+archive (`sha256:b0d695f86a5a713eb087e785919508c4bc5057bcf7fe53ba70082f9e38b02f63`).
 
 The engine and pinned 57-case corpus are byte-identical to the previous
 build. The engine drift check and all 63 tests passed, including browser/CLI
