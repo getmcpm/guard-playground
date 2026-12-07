@@ -1,7 +1,7 @@
 {
   "package": "@getmcpm/cli",
-  "version": "0.54.7",
-  "tag": "v0.54.7",
-  "commit": "b9453bb76bb32ff6bbe99cb20f77b573b081eaad",
-  "builtAt": "2026-12-03T07:49:39.753Z"
+  "version": "0.54.8",
+  "tag": "v0.54.8",
+  "commit": "887317bf8d186e81804f41b586bebc2f9a1298da",
+  "builtAt": "2026-12-07T10:59:44.521Z"
 }
