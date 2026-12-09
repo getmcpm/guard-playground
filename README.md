@@ -48,13 +48,15 @@ the same action and the same set of `signature_id`s, case by case.
 
 ## Commands
 
+Requires Node `^24.15.0 || >=26.0.0`.
+
 ```
 npm ci
 npm run build:engine   # rebuild site/engine.mjs from the pinned cli tag
 npm run sync:corpus    # rebuild site/corpus.json from the pinned guardbench commit
 npm run check:engine   # CI drift guard — fails if the committed bundle is stale
-npm test                # parity, buffer-shim, no-innerhtml, ndjson
-npm run serve           # http://localhost:8080
+npm test               # parity, buffer-shim, lock-integrity, ndjson, no-innerhtml, page-policy
+npm run serve          # http://localhost:8080
 ```
 
 Both build scripts default to the public GitHub repos. For a local,
