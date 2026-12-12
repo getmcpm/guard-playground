@@ -111,8 +111,15 @@ function frameCard(index, result) {
 }
 
 function cliSnippet(rawInput, version) {
-  const body = rawInput.length === 0 ? "" : rawInput.endsWith("\n") ? rawInput : `${rawInput}\n`;
-  return `npx --yes @getmcpm/cli@${version} guard inspect --json <<'EOF'\n${body}EOF`;
+  // Keep the entire input in one quoted printf argument. Encode quotes,
+  // backslashes and non-printable bytes using POSIX %b octal escapes.
+  let body = "";
+  for (const byte of new TextEncoder().encode(rawInput)) {
+    body += byte >= 32 && byte <= 126 && byte !== 39 && byte !== 92
+      ? String.fromCharCode(byte)
+      : `\\0${byte.toString(8).padStart(3, "0")}`;
+  }
+  return `printf '%b' '${body}' | npx --yes @getmcpm/cli@${version} guard inspect --json`;
 }
 
 // ---- base64url share encoding (browser-native, no Buffer needed here) -----
@@ -154,12 +161,14 @@ async function main() {
   const textarea = document.getElementById("frame-input");
   const resultsEl = document.getElementById("results");
   const cliBlock = document.getElementById("cli-block");
+  const copyNote = document.getElementById("copy-cli-note");
   const shareNote = document.getElementById("share-note");
   const corpusListEl = document.getElementById("corpus-list");
 
   let activeRow = null;
 
   function clearActiveCase() {
+    copyNote.hidden = true;
     if (activeRow) {
       activeRow.classList.remove("active");
       activeRow = null;
@@ -240,6 +249,7 @@ async function main() {
   let debounceHandle = null;
   textarea.addEventListener("input", () => {
     clearActiveCase();
+    cliBlock.textContent = "";
     if (debounceHandle !== null) clearTimeout(debounceHandle);
     debounceHandle = setTimeout(runInspect, 300);
   });
@@ -270,8 +280,9 @@ async function main() {
   });
 
   const copyBtn = document.getElementById("copy-cli-btn");
-  const copyNote = document.getElementById("copy-cli-note");
   copyBtn.addEventListener("click", async () => {
+    // An edit may still be waiting for the debounced render.
+    if (!cliBlock.textContent) cliBlock.textContent = cliSnippet(textarea.value, meta.version);
     try {
       await navigator.clipboard.writeText(cliBlock.textContent);
       copyNote.hidden = false;
