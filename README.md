@@ -5,6 +5,11 @@ your browser. No server, no analytics, no telemetry; nothing you paste leaves
 the tab. Preloaded with the [mcp-guardbench](https://github.com/getmcpm/mcp-guardbench)
 case corpus so the Deadbugz frames are one click away.
 
+**Copy as CLI** builds a one-line command for a POSIX shell using the pinned
+CLI version. The `printf` escapes preserve UTF-8 input and line breaks. Review
+the command before running it. Your shell may save it in history, and `npx`
+may download the package.
+
 This page is a **demo, not a score**. For recall/false-positive numbers, see
 mcp-guardbench, which scores every guard through its own published CLI.
 
@@ -55,7 +60,7 @@ npm ci
 npm run build:engine   # rebuild site/engine.mjs from the pinned cli tag
 npm run sync:corpus    # rebuild site/corpus.json from the pinned guardbench commit
 npm run check:engine   # CI drift guard — fails if the committed bundle is stale
-npm test               # parity, buffer-shim, lock-integrity, ndjson, no-innerhtml, page-policy
+npm test               # parity, buffer-shim, lock-integrity, ndjson, CLI copy, no-innerhtml, page-policy
 npm run serve          # http://localhost:8080
 ```
 
