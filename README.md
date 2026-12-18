@@ -21,17 +21,19 @@ GitHub Pages, not choices this repo made.
 See [`docs/PLAN.md`](docs/PLAN.md) for the full design, doctrine constraints,
 and verified technical facts this repo was built against.
 
-## Release checkpoint — 2026-12-07
+## Release checkpoint — 2026-12-18
 
-The browser engine source and CLI dependency are pinned to
-[v0.54.8](https://github.com/getmcpm/cli/releases/tag/v0.54.8), source
-`887317bf8d186e81804f41b586bebc2f9a1298da`. The installed CLI files match the authenticated npm
-archive (`sha256:b0d695f86a5a713eb087e785919508c4bc5057bcf7fe53ba70082f9e38b02f63`).
+The browser engine and CLI dependency are pinned to
+[v0.54.11](https://github.com/getmcpm/cli/releases/tag/v0.54.11), source
+`39bd1dddc9955cf658f54e3e95a8462955a9ec56`. All 147 installed CLI files
+matched the authenticated npm archive
+(`sha256:d99ec69d1338fc3c586d8ee357283b21137aff8e60ff99cbca13d00517954563`).
 
-The engine and pinned 57-case corpus are byte-identical to the previous
-build. The engine drift check and all 63 tests passed, including browser/CLI
-detector parity. The [public engine metadata](https://getmcpm.github.io/guard-playground/engine-meta.json)
-identifies the revision served after deployment.
+The engine changed. The 57-case corpus is byte-identical to the previous pin.
+The engine drift check and all 66 tests passed locally, including parity with
+the published CLI on the corpus and six extra frames. Check the
+[public engine metadata](https://getmcpm.github.io/guard-playground/engine-meta.json)
+separately to verify which revision is deployed.
 
 ## How the engine gets here
 
@@ -40,7 +42,7 @@ shallow-clones [`getmcpm/cli`](https://github.com/getmcpm/cli) at the tag
 pinned in `engine.lock.json`, and bundles the three stateless entry modules
 (`inspect-frame.ts`, `owasp.ts`, `signatures.ts`) for the browser with
 esbuild into `site/engine.mjs` + `site/engine-meta.json` — pulling in
-everything those three import, 14 `src/guard/*` modules in total (run
+everything those three import, 15 `src/guard/*` modules in total (run
 `grep -c '^// src/' site/engine.mjs` to recount). `scripts/check-engine.mjs`
 rebuilds into a scratch dir and byte-compares against the committed bundle —
 CI's drift guard.
