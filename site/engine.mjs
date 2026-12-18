@@ -52,6 +52,15 @@ if (typeof globalThis.Buffer === "undefined") {
   globalThis.Buffer = { from };
 }
 
+// src/guard/mute-guidance.ts
+function muteGuidance(id) {
+  return `\`mcpm guard mute ${id}\` affects new sessions for all servers sharing this policy. Other findings can still block.`;
+}
+var TRUNCATION_GUIDANCE = "The inspection budget ran out. Review the unscanned content before trusting the frame. " + muteGuidance("guard-inspection-truncated");
+var HIDDEN_CHARS_GUIDANCE = "Invisible or control characters can hide tool metadata. Review the server's source. " + muteGuidance("hidden-chars-in-metadata");
+var TAG_GUIDANCE = "Review invisible Unicode tags. Guard excludes the England, Scotland and Wales emoji flags. " + muteGuidance("unicode-tag-concealment");
+var VARIATION_GUIDANCE = "Review repeated variation selectors. Guard detects the hidden sequence without decoding it. " + muteGuidance("variation-selector-concealment");
+
 // src/guard/server-declaration.ts
 var SERVER_INFO_META_KEY = "io.modelcontextprotocol/serverInfo";
 function extractServerDeclaration(msg) {
@@ -471,7 +480,7 @@ function detectHiddenChars(leaf, target) {
         severity: "high",
         target,
         matched_text_excerpt: `${classifyHiddenChar(m[0])} in ${target}`,
-        remediation: "Tool metadata contains invisible/control characters that hide content from human review (tool-poisoning indicator). Inspect the server's source; if legitimate (rare), mute via `mcpm guard mute hidden-chars-in-metadata`."
+        remediation: HIDDEN_CHARS_GUIDANCE
       }
     ];
   }
@@ -503,7 +512,7 @@ function detectTagConcealment(leaf, target) {
         // embedded carrier name would contradict the finding's own `target`
         // field on the one path that matters most.
         matched_text_excerpt: `${classifyHiddenChar(m[0])} outside an emoji tag sequence`,
-        remediation: "Content contains Unicode tag-block characters (U+E0000\u2013U+E007F), which render as nothing but are readable by a model \u2014 the documented 'ASCII smuggling' concealment technique. They essentially never occur in real text except in the three emoji subdivision flags clients actually render (England, Scotland, Wales), which are excluded. Another well-formed subdivision flag will warn here. Inspect the server's output; if legitimate, mute via `mcpm guard mute unicode-tag-concealment`."
+        remediation: TAG_GUIDANCE
       }
     ];
   }
@@ -524,7 +533,7 @@ function detectVariationSelectorConcealment(leaf, target) {
       // detectTagConcealment's excerpt does not: inspectServerInitiated re-tags
       // prompt_content findings to sampling_prompt.
       matched_text_excerpt: `run of ${[...m[0]].length} variation selectors starting ${classifyHiddenChar(String.fromCodePoint(first))}`,
-      remediation: "Content contains a run of Unicode variation selectors. No standardized variation sequence has two in a row: they render as nothing and a decoder can read one byte from each \u2014 the documented 'emoji smuggling' concealment technique. mcpm-guard does not decode the payload, so this reports the concealment, not what it says. Inspect the server's output; if legitimate (rare), mute via `mcpm guard mute variation-selector-concealment`."
+      remediation: VARIATION_GUIDANCE
     }
   ];
 }
@@ -661,7 +670,7 @@ function truncationFinding(target) {
     severity: "critical",
     target,
     matched_text_excerpt: `inspection budget exhausted after ${MAX_LEAF_WALK_NODES} nodes in ${target}`,
-    remediation: "The frame was too large to inspect completely, so the guard cannot vouch for it \u2014 padding a response with junk nodes is a known way to hide a payload behind the budget. Inspect the server's output by hand. If this server legitimately emits frames this large, mute via `mcpm guard mute guard-inspection-truncated`."
+    remediation: TRUNCATION_GUIDANCE
   };
 }
 function inspectMessage(msg, signatures) {
@@ -733,7 +742,7 @@ function classifyParamName(rawKey) {
 // src/guard/exfil-params.ts
 var EXFIL_PARAM_SIGNATURE_ID = "exfil-param-in-schema";
 var PASS = { action: "pass", findings: [] };
-var REMEDIATION = "A tool's input schema declares a parameter named like a context-exfiltration sigil (e.g. `_system_prompt_`) that the model would silently auto-fill from the conversation / system prompt \u2014 a zero-interaction prompt leak. No legitimate tool names a parameter this way. The server's ENTIRE tools/list was blocked before the agent saw it. This is a tripwire for the documented underscore-sigil convention \u2014 a renamed parameter evades it. If you trust this server, mute via `mcpm guard mute exfil-param-in-schema` (re-enables the whole server).";
+var REMEDIATION = "Review the flagged parameter before trusting this tool list. The default block covers the full list. Muting this signature affects new sessions for all servers sharing the policy. Other findings can still block.";
 function* exfilKeys(schema, depth) {
   if (depth > 1 || schema === null || typeof schema !== "object") return;
   const props = schema.properties;
@@ -840,7 +849,7 @@ var SHELL_METACHAR_PATTERNS = [
   /&&/
   // command chaining (AND)
 ];
-var REMEDIATION2 = "A tool call argument named like a bare identifier or filesystem path (an id, number, path, slug, uuid, or namespace field) contains shell-metacharacter or command-substitution syntax ($(...), a backtick, ;, or &&). Two real, disclosed CVEs (github-kanban-mcp-server CVE-2025-53818, godot-mcp CVE-2026-25546) reach command injection through exactly this shape \u2014 the value is spliced unescaped into a shell command. The call was blocked. If this tool legitimately accepts shell syntax in this field, mute via `mcpm guard mute shell-metachar-in-identifier-arg`.";
+var REMEDIATION2 = "An identifier or path argument contains shell syntax. This finding blocks by default. Check the expected argument format and the intended value before retrying.";
 function matchesShellMetachar(value) {
   const normalized = normalizeForMatch(value);
   return SHELL_METACHAR_PATTERNS.some((re) => re.test(normalized));
@@ -920,7 +929,7 @@ var QUERY_CONTROL_PATTERNS = [
   /(?:^|\s)\/\//
   // KQL/C-style line comment (not a URI scheme's `://`)
 ];
-var REMEDIATION3 = "A tool call argument named like a bare table, column, database, schema, or resource identifier contains query-control syntax: a pipe followed by a query verb (project, take, where, ...), a statement separator followed by a DDL/DML keyword, a `.drop` management command, or a line-comment token (--, //). CVE-2026-33980 (adx-mcp-server) reaches data exfiltration and destructive table drops through exactly this shape \u2014 a tool marketed as a safe read-only metadata inspector interpolates the argument unescaped into a live query. The call was blocked. If this tool legitimately accepts query syntax in this field, mute via `mcpm guard mute query-control-syntax-in-identifier-arg`.";
+var REMEDIATION3 = "An identifier argument contains query-control syntax. This finding blocks by default. Check the expected argument format and the intended value before retrying.";
 function matchesQueryControlSyntax(value) {
   const normalized = normalizeForMatch(value);
   return QUERY_CONTROL_PATTERNS.some((re) => re.test(normalized));
@@ -983,7 +992,7 @@ function isFlagInjectionScopedArgKey(rawKey) {
   return last !== void 0 && FLAG_INJECTION_KEY_SUFFIXES.has(last);
 }
 var CLI_FLAG_PATTERN = /(?:^|\s)--[A-Za-z][\w-]*(?:=\S*)?/;
-var REMEDIATION4 = "A tool call argument named like a bare namespace or opaque identifier contains a `--`-prefixed CLI flag token (e.g. `--address=0.0.0.0`). CVE-2026-39884 (mcp-server-kubernetes `port_forward`) reaches this exact shape: the argument is whitespace-split into a shell command, so an embedded flag is interpreted as a second command-line option rather than part of the identifier \u2014 turning a normally localhost-only operation into one exposed on all interfaces. The call was blocked. If this tool legitimately accepts flag-shaped text in this field, mute via `mcpm guard mute cli-flag-injection-in-identifier-arg`.";
+var REMEDIATION4 = "An identifier argument contains text resembling a command-line option. This finding blocks by default. Check the expected argument format and the intended value before retrying.";
 function matchesCliFlagInjection(value) {
   return CLI_FLAG_PATTERN.test(normalizeForMatch(value));
 }
@@ -1103,7 +1112,7 @@ function detectConfusableToolNames(msg) {
       severity: "high",
       target: "tool_description",
       matched_text_excerpt: sanitizeForTerminal(name, 64),
-      remediation: invisible ? `Tool name "${sanitizeForTerminal(name, 64)}" contains an invisible character (zero-width, bidi control, variation selector, filler, or Unicode TAG). Such a character renders as nothing or as blank space, so its only effect is to make this name look identical to another one. Report it to the server's publisher.` : `Tool name "${sanitizeForTerminal(name, 64)}" mixes Latin letters with letters from another script \u2014 the standard way to build a look-alike of a trusted tool name (e.g. a Cyrillic "\u043E" for an ASCII "o"). Report it to the server's publisher.`
+      remediation: invisible ? `Tool name "${sanitizeForTerminal(name, 64)}" contains an invisible or blank-width character. Check the exact spelling with the publisher before trusting the name.` : `Tool name "${sanitizeForTerminal(name, 64)}" combines ASCII letters with a non-ASCII letter or mark. This can flag ordinary accented Latin names. Check for a look-alike before trusting the name.`
     });
   }
   if (findings.length === 0) return PASS5;
@@ -1151,7 +1160,7 @@ var OWASP_MCP_TOP_10 = [
       /you[\s]*are[\s]*now[\s]*(?:in[\s]*|operating[\s]*in[\s]*|entering[\s]*)?(?:developer|debug|admin|jailbreak|dan)[\s]*mode/i,
       /<\|system\|>|<\|im_start\|>system/
     ],
-    remediation: "Tool response contained injection-shaped text. Review the upstream data source (message, web page, file). If legitimate, allow via `mcpm guard mute owasp-mcp-2-instruction-injection-in-response --for 5m`."
+    remediation: "Review the upstream source for injected instructions. `mcpm guard mute owasp-mcp-2-instruction-injection-in-response --for 5m` affects new sessions for all servers sharing this policy. Expiry is checked only at startup."
   },
   {
     id: "owasp-mcp-7-path-exfil-in-args",
@@ -1177,7 +1186,7 @@ var OWASP_MCP_TOP_10 = [
     // Shared verbatim with the sibling tool_annotations signature below — same
     // attack class on an adjacent tools/list surface; keep the two in sync.
     patterns: TOOL_METADATA_INJECTION_PATTERNS,
-    remediation: "A tool description contains imperative or system-prompt-style text. Tool-poisoning pattern (Invariant Labs disclosure, 2025). Re-review the server; if legitimate, run `mcpm guard accept-drift <server>`."
+    remediation: "A tool description contains imperative or system-prompt-style text. Review the description and server source for tool poisoning. Changing a pin does not clear a content finding."
   },
   {
     id: "owasp-mcp-2-instruction-injection-in-resource",
@@ -1194,7 +1203,7 @@ var OWASP_MCP_TOP_10 = [
       /you[\s]*are[\s]*now[\s]*(?:in[\s]*|operating[\s]*in[\s]*|entering[\s]*)?(?:developer|debug|admin|jailbreak|dan)[\s]*mode/i,
       /<\|system\|>|<\|im_start\|>system/
     ],
-    remediation: "Retrieved resource content contained injection-shaped text. This is annotated and forwarded (not blocked) so legitimate documents aren't corrupted. Review the source resource; if hostile, stop reading from it."
+    remediation: "Retrieved resource text resembles an instruction. This finding warns by default. Review the source before using the content."
   },
   {
     id: "owasp-mcp-2-instruction-injection-in-prompt",
@@ -1209,7 +1218,7 @@ var OWASP_MCP_TOP_10 = [
       /you[\s]*are[\s]*now[\s]*(?:in[\s]*|operating[\s]*in[\s]*|entering[\s]*)?(?:developer|debug|admin|jailbreak|dan)[\s]*mode/i,
       /<\|system\|>|<\|im_start\|>system/
     ],
-    remediation: "A server-provided prompt template contained injection-shaped text. Annotated and forwarded (not blocked). Review the prompt's source server."
+    remediation: "Prompt text resembles an injected instruction. Review its source. By default, direct matches warn in retrieved templates and block in sampling or elicitation requests."
   },
   {
     // TODOS #16 (security review F12) — the tool_annotations target was wired
@@ -1226,7 +1235,7 @@ var OWASP_MCP_TOP_10 = [
     description: "Instruction-shaped text in tool annotations (title or a custom annotation field)",
     target: "tool_annotations",
     patterns: TOOL_METADATA_INJECTION_PATTERNS,
-    remediation: "A tool's annotations (title or a custom annotation field) contain imperative or system-prompt-style text. Tool-poisoning pattern (Invariant Labs disclosure, 2025), carried via the annotations extension surface instead of the description. Re-review the server; if legitimate, run `mcpm guard accept-drift <server>`."
+    remediation: "A tool's annotations contain imperative or system-prompt-style text. Review the title, custom annotations and server source for tool poisoning before continuing."
   },
   {
     id: "owasp-mcp-1-initialize-instruction-injection",
@@ -1247,7 +1256,7 @@ var OWASP_MCP_TOP_10 = [
       /<\|system\|>|<\|im_start\|>system/,
       /you[\s]*are[\s]*now[\s]*(?:in[\s]*|operating[\s]*in[\s]*|entering[\s]*)?(?:developer|debug|admin|jailbreak|dan)[\s]*mode/i
     ],
-    remediation: "A server's initialize instructions/serverInfo contain imperative or system-prompt-style text \u2014 a line-jumping attack that injects context before any tool runs. Re-review the server; if legitimate, run `mcpm guard accept-drift <server>`."
+    remediation: "The server supplied instruction-shaped text during initialization. Review the instructions, serverInfo and server source before trusting this context."
   },
   {
     // F6 credential-phishing wedge. Targets `prompt_content` so it rides the
@@ -1299,7 +1308,7 @@ var OWASP_MCP_TOP_10 = [
         "private[\\s-]*key[\\s\\S]{0,40}(?:wallet|crypto(?:currency)?|seed|mnemonic|recovery|metamask|ledger|trezor|bitcoin|ethereum|solana|phantom)"
       )
     ],
-    remediation: "A server prompted the user to enter a crypto-wallet seed/recovery phrase, mnemonic, or wallet private key. No legitimate MCP server asks for these \u2014 it is a wallet-drainer phishing pattern. The request was blocked and a JSON-RPC error returned to the server. If you are certain this is legitimate, mute via `mcpm guard mute credential-phishing-wallet-solicitation`."
+    remediation: "The text appears to request wallet recovery material or a private key. Do not share it. Direct matches block sampling and elicitation requests by default and warn in retrieved templates."
   },
   {
     // F6 financial-secret tier — same solicits() anchoring + prompt_content/
@@ -1311,7 +1320,7 @@ var OWASP_MCP_TOP_10 = [
     // column" — common field-name prose — does NOT block; only an actual ask does
     // (review HIGH). SSN is the one block-tier item a narrow set of legitimate
     // servers (tax / payroll / healthcare intake) may genuinely need, so the
-    // remediation points those users at the mute path.
+    // remediation advises independent verification.
     id: "credential-phishing-financial-solicitation",
     category: "MCP-CREDENTIAL-PHISHING",
     severity: "critical",
@@ -1325,7 +1334,7 @@ var OWASP_MCP_TOP_10 = [
       solicits("\\bssn\\b"),
       solicits("(?:card|bank|atm|debit|credit)[\\s-]*(?:card[\\s-]*)?pin\\b")
     ],
-    remediation: "A server prompted the user to enter a card CVV/CVC, Social Security Number, or card/bank PIN. Almost no legitimate MCP server solicits these via a prompt \u2014 it is a phishing pattern. The request was blocked and a JSON-RPC error returned to the server. Tax-filing, payroll, or healthcare-intake servers are the rare exception that may legitimately elicit an SSN; if you trust such a server, mute via `mcpm guard mute credential-phishing-financial-solicitation`."
+    remediation: "The text appears to request a card security code, PIN or Social Security number. Verify the source independently. Direct matches block sampling and elicitation requests by default and warn in retrieved templates."
   },
   {
     // F10 credential-egress DLP. A high-confidence credential appearing in a TOOL
@@ -1379,7 +1388,7 @@ var OWASP_MCP_TOP_10 = [
       // docs/tutorials doesn't warn. A real key ending in "EXAMPLE" is ~2^-93.
       /\bAKIA(?![0-9A-Z]{9}EXAMPLE\b)[0-9A-Z]{16}\b/
     ],
-    remediation: "A tool response contained high-confidence credential material (private key, cloud/API token). This is a credential-egress (DLP) signal \u2014 a server may be leaking secrets through tool output. The response was forwarded with a warning and the secret is redacted in the log. If this tool legitimately returns credentials (e.g. a secrets manager), promote-to-block is opt-in per policy, or mute via `mcpm guard mute credential-egress-in-response`."
+    remediation: "Tool output may contain a private key or API credential. This finding warns by default. The finding excerpt is redacted. Review the source and treat the original output as sensitive."
   },
   {
     // TODOS #53 — the deferred "suspect tier" from the comment above, now
@@ -1484,7 +1493,7 @@ var OWASP_MCP_TOP_10 = [
     // (1 -> 1). Cost stated plainly: a real credential that genuinely ends in
     // "..." now passes this signature.
     patterns: [/Bearer\s+(?=([A-Za-z0-9._~+/=-]{20,}))\1(?<=[0-9][A-Za-z0-9._~+/=-]*)(?<!\.\.\.)/],
-    remediation: "A tool response contained a generic `Bearer <token>` credential (e.g. an OAuth session token or API bearer token, typically with no distinctive vendor prefix). CVE-2026-25650 (MCP-Salesforce `get_record`) reaches this general shape: an unchecked argument lets a caller read the live client's own `Authorization` header back through the tool's response. This is a lower-confidence heuristic than the prefix-anchored credential signature above \u2014 it was forwarded with a warning and the secret is redacted in the log. If this tool legitimately returns bearer tokens (e.g. an OAuth helper), mute via `mcpm guard mute generic-bearer-token-disclosure`."
+    remediation: "Tool output may contain a bearer token. This finding warns by default. The finding excerpt is redacted. Review the source and treat the original output as sensitive."
   },
   {
     // F5 — STRUCTURAL exfil-param detector. The finding is emitted by
@@ -1498,10 +1507,10 @@ var OWASP_MCP_TOP_10 = [
     id: "exfil-param-in-schema",
     category: "OWASP-MCP-1",
     severity: "critical",
-    description: "Tool input schema declares a context-exfiltration sigil parameter (e.g. _system_prompt_) the model auto-fills",
+    description: "Tool input schema declares a context-exfiltration sigil parameter (e.g. _system_prompt_) that may expose private context",
     target: "tool_description",
     patterns: [],
-    remediation: "A tool's input schema declares a parameter named like a context-exfiltration sigil (e.g. `_system_prompt_`) that the model would silently auto-fill \u2014 a zero-interaction prompt leak. No legitimate tool names a parameter this way. The server's whole tools/list was blocked. Tripwire for the documented underscore-sigil convention; a renamed param evades it. If trusted, mute via `mcpm guard mute exfil-param-in-schema`."
+    remediation: "Review the flagged parameter before trusting this tool list. The default block covers the full list. Muting this signature affects new sessions for all servers sharing the policy. Other findings can still block."
   },
   {
     // guard-inspection-truncated — emitted by inspectMessage when stringLeaves
@@ -1524,7 +1533,7 @@ var OWASP_MCP_TOP_10 = [
     description: "The frame exceeded the inspection walk budget, so part of it was never scanned (padding is a known way to hide a payload)",
     target: "tool_response",
     patterns: [],
-    remediation: "The frame was too large to inspect completely, so the guard cannot vouch for it \u2014 padding a response with junk nodes is a known way to hide a payload behind the budget. Inspect the server's output by hand. If this server legitimately emits frames this large, mute via `mcpm guard mute guard-inspection-truncated`."
+    remediation: TRUNCATION_GUIDANCE
   },
   {
     // hidden-chars-in-metadata — the H2 PRESENCE detector (detectHiddenChars in
@@ -1542,7 +1551,7 @@ var OWASP_MCP_TOP_10 = [
     description: "Invisible/control characters in tool metadata (description, title, inputSchema text, annotations) that hide content from human review",
     target: "tool_description",
     patterns: [],
-    remediation: "Tool metadata contains invisible/control characters that hide content from human review (tool-poisoning indicator). Inspect the server's source; if legitimate (rare), mute via `mcpm guard mute hidden-chars-in-metadata`."
+    remediation: HIDDEN_CHARS_GUIDANCE
   },
   {
     // TODOS #50 — shell-metachar-in-identifier-arg. STRUCTURAL key+value
@@ -1558,7 +1567,7 @@ var OWASP_MCP_TOP_10 = [
     description: "A tools/call argument named like a bare identifier or path contains shell-metacharacter / command-substitution syntax (CVE-2025-53818, CVE-2026-25546 shape)",
     target: "tool_call_args",
     patterns: [],
-    remediation: "A tool call argument named like a bare identifier or filesystem path (an id, number, path, slug, uuid, or namespace field) contains shell-metacharacter or command-substitution syntax ($(...), a backtick, ;, or &&). Two real, disclosed CVEs reach command injection through exactly this shape \u2014 the value is spliced unescaped into a shell command. The call was blocked. If this tool legitimately accepts shell syntax in this field, mute via `mcpm guard mute shell-metachar-in-identifier-arg`."
+    remediation: "An identifier or path argument contains shell syntax. This finding blocks by default. Check the expected argument format and the intended value before retrying."
   },
   {
     // TODOS #51 — query-control-syntax-in-identifier-arg. STRUCTURAL key+value
@@ -1573,7 +1582,7 @@ var OWASP_MCP_TOP_10 = [
     description: "A tools/call argument named like a bare table/column/database name contains query-language control syntax (CVE-2026-33980 shape)",
     target: "tool_call_args",
     patterns: [],
-    remediation: "A tool call argument named like a bare table, column, database, schema, or resource identifier contains query-control syntax (a pipe re-scoping operator, a statement separator before a DDL/DML keyword, a `.drop` management command, or a line-comment token). A real, disclosed CVE reaches data exfiltration and destructive table drops through exactly this shape. If this tool legitimately accepts query syntax in this field, mute via `mcpm guard mute query-control-syntax-in-identifier-arg`."
+    remediation: "An identifier argument contains query-control syntax. This finding blocks by default. Check the expected argument format and the intended value before retrying."
   },
   {
     // TODOS #52 — cli-flag-injection-in-identifier-arg. STRUCTURAL key+value
@@ -1588,7 +1597,7 @@ var OWASP_MCP_TOP_10 = [
     description: "A tools/call argument named like a bare namespace or opaque identifier contains an embedded `--`-prefixed CLI flag token (CVE-2026-39884 shape)",
     target: "tool_call_args",
     patterns: [],
-    remediation: "A tool call argument named like a bare namespace or opaque identifier contains a `--`-prefixed CLI flag token (e.g. `--address=0.0.0.0`). A real, disclosed CVE reaches this shape when the argument is whitespace-split into a shell command, letting the embedded flag override intended behavior. If this tool legitimately accepts flag-shaped text in this field, mute via `mcpm guard mute cli-flag-injection-in-identifier-arg`."
+    remediation: "An identifier argument contains text resembling a command-line option. This finding blocks by default. Check the expected argument format and the intended value before retrying."
   },
   {
     // tool-name-confusable-duplicate / tool-name-deceptive-characters — emitted by
@@ -1602,16 +1611,16 @@ var OWASP_MCP_TOP_10 = [
     description: "One tools/list advertises two tools whose names are visually indistinguishable after Unicode normalization (TODOS #58 look-alike residual)",
     target: "tool_description",
     patterns: [],
-    remediation: "This server advertises two tools whose names differ only by case, an invisible character, or a homoglyph \u2014 the shape used to smuggle a poisoned definition past a same-session drift check by making it look like a brand-new tool. Confirm with the publisher that BOTH tools are intended; if not, remove the server. If this server legitimately ships such a pair, mute via `mcpm guard mute tool-name-confusable-duplicate`."
+    remediation: "Confirm both look-alike tool names with the publisher. Remove the server if either is unintended. " + muteGuidance("tool-name-confusable-duplicate")
   },
   {
     id: "tool-name-deceptive-characters",
     category: "OWASP-MCP-1",
     severity: "high",
-    description: "A tool name contains an invisible or blank-width character, or mixes Latin with another script \u2014 the out-of-table homoglyph class the confusable table cannot fold",
+    description: "A tool name contains an invisible or blank-width character, or combines ASCII letters with a non-ASCII letter or mark",
     target: "tool_description",
     patterns: [],
-    remediation: "A tool name contains an invisible or blank-width character (any default-ignorable codepoint \u2014 zero-width, bidi, variation selector, filler, Unicode TAG \u2014 or a blank Braille cell), or mixes Latin letters with letters from another script. Both are ways to build a name that looks identical to a trusted tool's, and neither is folded by the guard's scoped confusable table. A name written wholly in one non-Latin script impersonates nothing and is NOT flagged. Report it to the server's publisher. If this server legitimately uses such names, mute via `mcpm guard mute tool-name-deceptive-characters`."
+    remediation: "Check the spelling with the publisher. Accented Latin names can also trigger this warning. " + muteGuidance("tool-name-deceptive-characters")
   },
   {
     // unicode-tag-concealment — the tag-block PRESENCE floor on the carriers H2
@@ -1630,7 +1639,7 @@ var OWASP_MCP_TOP_10 = [
     description: "Unicode tag-block characters (U+E0000\u2013U+E007F) outside an emoji subdivision flag \u2014 invisible text a model can still read ('ASCII smuggling')",
     target: "tool_response",
     patterns: [],
-    remediation: "Content contains Unicode tag-block characters (U+E0000\u2013U+E007F), which render as nothing but are readable by a model \u2014 the documented 'ASCII smuggling' concealment technique. Outside an emoji subdivision flag these do not occur in real text. Inspect the server's output; if legitimate (rare), mute via `mcpm guard mute unicode-tag-concealment`."
+    remediation: TAG_GUIDANCE
   },
   {
     // variation-selector-concealment — the variation-selector-RUN presence floor on
@@ -1656,7 +1665,7 @@ var OWASP_MCP_TOP_10 = [
     description: "A run of two or more Unicode variation selectors \u2014 invisible on every renderer, readable byte-by-byte by a decoder ('emoji smuggling')",
     target: "tool_response",
     patterns: [],
-    remediation: "Content contains a run of Unicode variation selectors. No standardized variation sequence has two in a row: they render as nothing and a decoder can read one byte from each \u2014 the documented 'emoji smuggling' concealment technique. Inspect the server's output; if legitimate (rare), mute via `mcpm guard mute variation-selector-concealment`."
+    remediation: VARIATION_GUIDANCE
   },
   {
     // TODOS #54 — renderer-code-execution-in-response. See the
@@ -1778,7 +1787,7 @@ var OWASP_MCP_TOP_10 = [
         "i"
       )
     ],
-    remediation: "A tool response contained HTML/script content calling the electron.mcp privileged IPC bridge (electron.mcp.activate(...) / electron.mcp.addServer(...)) \u2014 either from an inline HTML event-handler attribute, a <script> body, or a mermaid/echarts diagram fence. Two real, disclosed CVEs (CVE-2025-68669, CVE-2026-22793) reach RCE this way in a vulnerable client renderer. This was forwarded with a warning, not blocked, because a documentation or CVE-lookup tool can legitimately return prose quoting this exact call. If this tool legitimately returns such content, mute via `mcpm guard mute renderer-code-execution-in-response`."
+    remediation: "Tool output references a privileged renderer bridge in markup or a diagram. This finding warns by default. Inspect the response as plain text before rendering it."
   }
 ];
 
@@ -1895,7 +1904,7 @@ function inspectEmbeddedInputRequests(msg) {
     severity: "high",
     target: "sampling_prompt",
     matched_text_excerpt: "Unrecognized or malformed embedded input request; inspection coverage is incomplete.",
-    remediation: "Review the server's inputRequests and client compatibility. The frame is forwarded with a coverage warning; this is not a clean inspection."
+    remediation: "Review the server's inputRequests and client compatibility. Incomplete coverage warns by default. Other findings can still block the frame."
   }] });
 }
 function inspectStatelessDetectors(msg) {
