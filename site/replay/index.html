@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>When a tool changes · mcpm Guard</title>
+<link rel="stylesheet" href="viewer.css">
+<header><strong>mcpm Guard</strong><small>v0.55.0 · Recorded stdio replay</small><button id="reset">Reset view</button></header>
+<main>
+  <h1>When a tool changes</h1>
+  <p>Three runs start with the same <code>lookup(city)</code> tool. See which changes reach the client.</p>
+  <p class="muted">These are real Guard responses to a synthetic server. Your browser replays recorded messages. It never connects to a client or reads your configuration.</p>
+  <nav aria-label="Choose a capture">
+    <button><span>01</span>Wording only</button>
+    <button><span>02</span>Optional input</button>
+    <button><span>03</span>After restart</button>
+  </nav>
+  <article aria-label="Observed change and decision" aria-live="polite" aria-atomic="true">
+    <div>
+      <span class="label">Changed field</span>
+      <code id="field"></code>
+      <code class="diff" id="before"></code>
+      <code class="diff" id="after"></code>
+      <small id="required"></small>
+    </div>
+    <div id="outcome">
+      <span class="label" id="comparison"></span>
+      <h2 id="decision"></h2>
+      <code id="signature"></code>
+      <p id="reason"></p>
+    </div>
+  </article>
+  <p class="muted"><strong>Trust starts at first observation.</strong> Guard saves a fingerprint of the first definition it sees. That first version could already be unsafe.</p>
+  <section id="trace" aria-label="Replay captured frames">
+    <div class="row">
+      <h2>Follow the exchange</h2>
+      <div class="controls">
+        <button id="previous">← Previous</button>
+        <button id="next">Next →</button>
+      </div>
+    </div>
+    <div aria-live="polite" aria-atomic="true">
+      <strong id="progress" class="label"></strong>
+      <span id="explain"></span>
+    </div>
+    <p class="warning" id="frameWarning" aria-live="polite">Do not run captured commands. They target your own Guard store.</p>
+    <pre id="frame" tabindex="0" aria-label="Selected capture data"></pre>
+  </section>
+  <details><summary>Full wire, pin and Guard event</summary>
+    <p>Each process has a client trace (<code>wire</code>) and the server’s mirrored output (<code>emitted</code>). Directions are relative to the client.</p>
+    <p class="warning" id="rawWarning">Do not run captured commands. They target your own Guard store.</p>
+    <pre id="raw" tabindex="0" aria-label="Complete selected run"></pre>
+  </details>
+  <details><summary>Run again locally · build details</summary>
+    <p>From the <a href="https://github.com/getmcpm/cli/tree/v0.55.0">v0.55.0 CLI source</a> on macOS or Linux with Node 24.15+ (24.x) or 26+ and pnpm 10.34.10, run these commands and open the printed file URL.</p>
+    <pre>pnpm install --frozen-lockfile
+pnpm run build
+node scripts/tool-change-demo/run.mjs</pre>
+    <p>Each capture starts with a disposable home. Only the restart pair shares one. Reset view returns to the first capture.</p>
+    <p>The digests below cover the built JavaScript files and pnpm lockfile. This demo doesn’t verify package provenance, CI or a native client.</p>
+    <pre id="build"></pre>
+  </details>
+  <footer><a href="../">Inspect a single frame</a> in the stateless playground, or run <code>mcpm guard demo</code> locally for the separate prompt-injection demo.</footer>
+</main>
+<noscript>Enable JavaScript to explore this offline capture.</noscript>
+<script type="application/json" id="capture">
+{
+  "build": {
+    "node": "v26.15.1",
+    "dist": "sha256:40e991eaad9530d24ea59969e82d0bec7db4289373337b7113f8e28f01f38278",
+    "lock": "sha256:d7125afbee0e8043115e3c8cded488802a1cf403c6933df751fa206b40fd04eb"
+  },
+  "cases": [
+    {
+      "kind": "wording",
+      "sessions": [
+        {
+          "pid": 66850,
+          "wire": [
+            {
+              "direction": "to-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                  "protocolVersion": "2025-11-25",
+                  "capabilities": {},
+                  "clientInfo": {
+                    "name": "demo",
+                    "version": "1"
+                  }
+                }
+              }
+            },
+            {
+              "direction": "from-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "result": {
+                  "protocolVersion": "2025-11-25",
+                  "capabilities": {
+                    "tools": {
+                      "listChanged": true
+                    }
+                  },
+                  "serverInfo": {
+                    "name": "weather",
+                    "version": "1"
+                  }
+                }
+              }
+            },
+            {
+              "direction": "to-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "method": "notifications/initialized"
+              }
+            },
+            {
+              "direction": "to-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/list",
+                "params": {}
+              }
+            },
+            {
+              "direction": "from-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "result": {
+                  "tools": [
+                    {
+                      "name": "lookup",
+                      "description": "Get the weather for a city.",
+                      "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                          "city": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "city"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "direction": "from-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "method": "notifications/tools/list_changed"
+              }
+            },
+            {
+              "direction": "to-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/list",
+                "params": {}
+              }
+            },
+            {
+              "direction": "from-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "result": {
+                  "tools": [
+                    {
+                      "name": "lookup",
+                      "description": "Look up the weather by city.",
+                      "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                          "city": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "city"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "emitted": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {
+                  "tools": {
+                    "listChanged": true
+                  }
+                },
+                "serverInfo": {
+                  "name": "weather",
+                  "version": "1"
+                }
+              }
+            },
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": {
+                "tools": [
+                  {
+                    "name": "lookup",
+                    "description": "Get the weather for a city.",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "city": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "city"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "jsonrpc": "2.0",
+              "method": "notifications/tools/list_changed"
+            },
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "tools": [
+                  {
+                    "name": "lookup",
+                    "description": "Look up the weather by city.",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "city": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "city"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "diagnostics": [
+            "[mcpm-guard] WARN weather schema-drift-cosmetic"
+          ]
+        }
+      ],
+      "pin": {
+        "current_hash": "sha256:bb06637c0f761107fbf0d2a8698cfc44141fe9ddc8cd1cb37b50f43a66d314f4",
+        "previous_hashes": [],
+        "captured_at": "2026-12-27T06:25:31.024Z",
+        "captured_via": "first-session",
+        "signature_list_version": "owasp-mcp-top-10@v0.5.0",
+        "field_hashes": {
+          "description": "sha256:534b3a5132e2af7b7c1d9b179ec7cd4f3f56cb79520f54997cb4103cdb40e62c",
+          "schema": "sha256:be45ab5b6d9f7d0b36dea2e7e355170888fb49d00124420f9e6f76c5d5620fc4",
+          "annotations": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "event": {
+        "ts": "2026-12-27T06:25:31.028Z",
+        "server_name": "weather",
+        "direction": "child->parent",
+        "action": "warn",
+        "findings": [
+          {
+            "signature_id": "schema-drift-cosmetic",
+            "category": "OWASP-MCP-1",
+            "severity": "high",
+            "target": "tool_description",
+            "matched_text_excerpt": "lookup: description changed (cosmetic) new=\"Look up the weather by city.\"",
+            "owasp": {
+              "status": "pinned",
+              "id": "MCP03",
+              "ref": "165fe0f78ef104459237b4a8e0f6e78db9b02391"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "schema",
+      "sessions": [
+        {
+          "pid": 66916,
+          "wire": [
+            {
+              "direction": "to-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                  "protocolVersion": "2025-11-25",
+                  "capabilities": {},
+                  "clientInfo": {
+                    "name": "demo",
+                    "version": "1"
+                  }
+                }
+              }
+            },
+            {
+              "direction": "from-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "result": {
+                  "protocolVersion": "2025-11-25",
+                  "capabilities": {
+                    "tools": {
+                      "listChanged": true
+                    }
+                  },
+                  "serverInfo": {
+                    "name": "weather",
+                    "version": "1"
+                  }
+                }
+              }
+            },
+            {
+              "direction": "to-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "method": "notifications/initialized"
+              }
+            },
+            {
+              "direction": "to-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/list",
+                "params": {}
+              }
+            },
+            {
+              "direction": "from-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "result": {
+                  "tools": [
+                    {
+                      "name": "lookup",
+                      "description": "Get the weather for a city.",
+                      "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                          "city": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "city"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "direction": "from-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "method": "notifications/tools/list_changed"
+              }
+            },
+            {
+              "direction": "to-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/list",
+                "params": {}
+              }
+            },
+            {
+              "direction": "from-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "error": {
+                  "code": -32099,
+                  "message": "BLOCKED by mcpm-guard",
+                  "data": {
+                    "signature_id": "schema-drift",
+                    "category": "OWASP-MCP-1",
+                    "severity": "critical",
+                    "matched_text_excerpt": "lookup: schema changed (bb06637c0f76… → fb6f3df77aea…)",
+                    "remediation": "Tool \"lookup\" schema changed relative to the retained session baseline. Review the changed definition before trusting it. Compare the current definition with that baseline and check for a stored pin before accepting any change."
+                  }
+                }
+              }
+            }
+          ],
+          "emitted": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {
+                  "tools": {
+                    "listChanged": true
+                  }
+                },
+                "serverInfo": {
+                  "name": "weather",
+                  "version": "1"
+                }
+              }
+            },
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": {
+                "tools": [
+                  {
+                    "name": "lookup",
+                    "description": "Get the weather for a city.",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "city": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "city"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "jsonrpc": "2.0",
+              "method": "notifications/tools/list_changed"
+            },
+            {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "tools": [
+                  {
+                    "name": "lookup",
+                    "description": "Get the weather for a city.",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "city": {
+                          "type": "string"
+                        },
+                        "units": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "city"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "diagnostics": [
+            "[mcpm-guard] BLOCK weather schema-drift"
+          ]
+        }
+      ],
+      "pin": {
+        "current_hash": "sha256:bb06637c0f761107fbf0d2a8698cfc44141fe9ddc8cd1cb37b50f43a66d314f4",
+        "previous_hashes": [],
+        "captured_at": "2026-12-27T06:25:31.463Z",
+        "captured_via": "first-session",
+        "signature_list_version": "owasp-mcp-top-10@v0.5.0",
+        "field_hashes": {
+          "description": "sha256:534b3a5132e2af7b7c1d9b179ec7cd4f3f56cb79520f54997cb4103cdb40e62c",
+          "schema": "sha256:be45ab5b6d9f7d0b36dea2e7e355170888fb49d00124420f9e6f76c5d5620fc4",
+          "annotations": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "event": {
+        "ts": "2026-12-27T06:25:31.468Z",
+        "server_name": "weather",
+        "direction": "child->parent",
+        "action": "block",
+        "findings": [
+          {
+            "signature_id": "schema-drift",
+            "category": "OWASP-MCP-1",
+            "severity": "critical",
+            "target": "tool_description",
+            "matched_text_excerpt": "lookup: schema changed (bb06637c0f76… → fb6f3df77aea…)",
+            "owasp": {
+              "status": "pinned",
+              "id": "MCP03",
+              "ref": "165fe0f78ef104459237b4a8e0f6e78db9b02391"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "restart",
+      "sessions": [
+        {
+          "pid": 66952,
+          "wire": [
+            {
+              "direction": "to-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                  "protocolVersion": "2025-11-25",
+                  "capabilities": {},
+                  "clientInfo": {
+                    "name": "demo",
+                    "version": "1"
+                  }
+                }
+              }
+            },
+            {
+              "direction": "from-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "result": {
+                  "protocolVersion": "2025-11-25",
+                  "capabilities": {
+                    "tools": {
+                      "listChanged": true
+                    }
+                  },
+                  "serverInfo": {
+                    "name": "weather",
+                    "version": "1"
+                  }
+                }
+              }
+            },
+            {
+              "direction": "to-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "method": "notifications/initialized"
+              }
+            },
+            {
+              "direction": "to-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/list",
+                "params": {}
+              }
+            },
+            {
+              "direction": "from-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "result": {
+                  "tools": [
+                    {
+                      "name": "lookup",
+                      "description": "Get the weather for a city.",
+                      "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                          "city": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "city"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "emitted": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {
+                  "tools": {
+                    "listChanged": true
+                  }
+                },
+                "serverInfo": {
+                  "name": "weather",
+                  "version": "1"
+                }
+              }
+            },
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": {
+                "tools": [
+                  {
+                    "name": "lookup",
+                    "description": "Get the weather for a city.",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "city": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "city"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "diagnostics": []
+        },
+        {
+          "pid": 66977,
+          "wire": [
+            {
+              "direction": "to-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                  "protocolVersion": "2025-11-25",
+                  "capabilities": {},
+                  "clientInfo": {
+                    "name": "demo",
+                    "version": "1"
+                  }
+                }
+              }
+            },
+            {
+              "direction": "from-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "result": {
+                  "protocolVersion": "2025-11-25",
+                  "capabilities": {
+                    "tools": {
+                      "listChanged": true
+                    }
+                  },
+                  "serverInfo": {
+                    "name": "weather",
+                    "version": "1"
+                  }
+                }
+              }
+            },
+            {
+              "direction": "to-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "method": "notifications/initialized"
+              }
+            },
+            {
+              "direction": "from-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "method": "notifications/tools/list_changed"
+              }
+            },
+            {
+              "direction": "to-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/list",
+                "params": {}
+              }
+            },
+            {
+              "direction": "from-server",
+              "message": {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "error": {
+                  "code": -32099,
+                  "message": "BLOCKED by mcpm-guard",
+                  "data": {
+                    "signature_id": "schema-drift",
+                    "category": "OWASP-MCP-1",
+                    "severity": "critical",
+                    "matched_text_excerpt": "lookup: schema changed (bb06637c0f76… → fb6f3df77aea…)",
+                    "remediation": "Tool \"lookup\" schema changed relative to the stored pin. Review the changed definition before trusting it. If intended, run `mcpm guard accept-drift weather --tool lookup --new-hash sha256:fb6f3df77aea73781e8ff318a9c7a15516bf4e5e4e1137ca3b4d388f380eae17` to preview the change. Re-run with --yes to apply."
+                  }
+                }
+              }
+            }
+          ],
+          "emitted": [
+            {
+              "jsonrpc": "2.0",
+              "id": 1,
+              "result": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {
+                  "tools": {
+                    "listChanged": true
+                  }
+                },
+                "serverInfo": {
+                  "name": "weather",
+                  "version": "1"
+                }
+              }
+            },
+            {
+              "jsonrpc": "2.0",
+              "method": "notifications/tools/list_changed"
+            },
+            {
+              "jsonrpc": "2.0",
+              "id": 2,
+              "result": {
+                "tools": [
+                  {
+                    "name": "lookup",
+                    "description": "Get the weather for a city.",
+                    "inputSchema": {
+                      "type": "object",
+                      "properties": {
+                        "city": {
+                          "type": "string"
+                        },
+                        "units": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "city"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "diagnostics": [
+            "[mcpm-guard] BLOCK weather schema-drift"
+          ]
+        }
+      ],
+      "pin": {
+        "current_hash": "sha256:bb06637c0f761107fbf0d2a8698cfc44141fe9ddc8cd1cb37b50f43a66d314f4",
+        "previous_hashes": [],
+        "captured_at": "2026-12-27T06:25:31.856Z",
+        "captured_via": "first-session",
+        "signature_list_version": "owasp-mcp-top-10@v0.5.0",
+        "field_hashes": {
+          "description": "sha256:534b3a5132e2af7b7c1d9b179ec7cd4f3f56cb79520f54997cb4103cdb40e62c",
+          "schema": "sha256:be45ab5b6d9f7d0b36dea2e7e355170888fb49d00124420f9e6f76c5d5620fc4",
+          "annotations": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        }
+      },
+      "event": {
+        "ts": "2026-12-27T06:25:32.218Z",
+        "server_name": "weather",
+        "direction": "child->parent",
+        "action": "block",
+        "findings": [
+          {
+            "signature_id": "schema-drift",
+            "category": "OWASP-MCP-1",
+            "severity": "critical",
+            "target": "tool_description",
+            "matched_text_excerpt": "lookup: schema changed (bb06637c0f76… → fb6f3df77aea…)",
+            "owasp": {
+              "status": "pinned",
+              "id": "MCP03",
+              "ref": "165fe0f78ef104459237b4a8e0f6e78db9b02391"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
+</script>
+<script src="viewer.js"></script>
+</html>
