@@ -38,9 +38,9 @@ const FILES = collectFiles(SITE_DIR);
 
 // Sanity check: the scan must actually find the files we expect it to police
 // (and stay in sync if a new file is added under site/).
-test("the scan covers site/app.js, site/frames.js, and site/index.html", () => {
+test("the scan covers the inspector and the replay", () => {
   const relative = FILES.map((f) => path.relative(SITE_DIR, f)).sort();
-  assert.deepEqual(relative, ["app.js", "frames.js", "index.html"]);
+  assert.deepEqual(relative, ["app.js", "frames.js", "index.html", "replay/index.html", "replay/viewer.js"]);
 });
 
 // Sink needles that apply to both .js and .html files.

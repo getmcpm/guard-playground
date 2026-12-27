@@ -149,6 +149,7 @@ async function main() {
 
   const headerLinks = document.getElementById("header-links");
   headerLinks.replaceChildren(
+    el("a", { href: "./replay/" }, "Replay a tool change"),
     el("a", { href: `${CLI_REPO_URL}/tree/${meta.tag}`, target: "_blank", rel: "noopener" }, "getmcpm/cli"),
     el("a", { href: GUARDBENCH_URL, target: "_blank", rel: "noopener" }, "mcp-guardbench"),
     el(

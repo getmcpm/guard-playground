@@ -5,6 +5,11 @@ your browser. No server, no analytics, no telemetry; nothing you paste leaves
 the tab. Preloaded with the [mcp-guardbench](https://github.com/getmcpm/mcp-guardbench)
 case corpus so the Deadbugz frames are one click away.
 
+**[Replay a tool change](https://getmcpm.github.io/guard-playground/replay/)** without installing anything.
+Step through a recorded warning, a blocked optional input and a restart with
+a saved pin. The replay uses synthetic traffic recorded by the real v0.55.0
+stdio relay. The frame inspector on the home page remains stateless.
+
 **Copy as CLI** builds a one-line command for a POSIX shell using the pinned
 CLI version. The `printf` escapes preserve UTF-8 input and line breaks. Review
 the command before running it. Your shell may save it in history, and `npx`
@@ -34,6 +39,17 @@ The engine drift check and all 66 tests passed locally, including parity with
 the published CLI on the corpus and six extra frames. Check the
 [public engine metadata](https://getmcpm.github.io/guard-playground/engine-meta.json)
 separately to verify which revision is deployed.
+
+## Reproduce the replay
+
+Follow the [tagged CLI instructions](https://github.com/getmcpm/cli/blob/v0.55.0/docs/GUARD.md#replay-tool-changes-locally)
+with Node 26.15.1 and pnpm 10.34.10. The hosted page adapts that
+[viewer](https://github.com/getmcpm/cli/blob/v0.55.0/scripts/tool-change-demo/viewer.html)
+with local CSS and JavaScript and embeds its JSON capture in `site/replay/index.html`.
+To compare two captures, ignore only session `pid`, pin `captured_at` and event
+`ts` on identical builds. Use the synthetic fixture only. Keep captured commands
+as inert text and check for private paths before sharing. The replay stays
+versioned separately from the inspector engine.
 
 ## How the engine gets here
 
