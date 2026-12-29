@@ -26,16 +26,15 @@ GitHub Pages, not choices this repo made.
 See [`docs/PLAN.md`](docs/PLAN.md) for the full design, doctrine constraints,
 and verified technical facts this repo was built against.
 
-## Release checkpoint — 2026-12-29
+## Release checkpoint — 2026-12-30
 
-The inspector uses [mcpm v0.56.0](https://github.com/getmcpm/cli/releases/tag/v0.56.0)
-from commit `bf190d439f1f2250d096c30cd8c07163934792c2`. The installed CLI files
+The inspector uses [mcpm v0.57.0](https://github.com/getmcpm/cli/releases/tag/v0.57.0)
+from commit `2d7c731ef94dfa30f4cdd44523b301707ac18cf5`. The installed CLI files
 matched the authenticated npm archive
-(`sha256:978bbc6235da0d1ada53e518701199dccf0a92835b2aa36e7bc218449ebd5c60`).
+(`sha256:35f74b4de50a8a71466d75a8b94760255a65c5e8f6eab87b9b2858066e90942b`).
 
 The browser engine and published CLI agree on all 57 pinned cases.
-Two Deadbugz tool listings now block, and a retrieved prompt warns.
-The [recorded replay](https://getmcpm.github.io/guard-playground/replay/)
+The inspector checks individual frames. The [recorded replay](https://getmcpm.github.io/guard-playground/replay/)
 still shows v0.55.0 relay sessions. Check the [deployed engine metadata](https://getmcpm.github.io/guard-playground/engine-meta.json)
 for the live inspector version.
 
