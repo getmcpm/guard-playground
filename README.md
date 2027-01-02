@@ -26,12 +26,12 @@ GitHub Pages, not choices this repo made.
 See [`docs/PLAN.md`](docs/PLAN.md) for the full design, doctrine constraints,
 and verified technical facts this repo was built against.
 
-## Release checkpoint — 2026-12-30
+## Release checkpoint — 2027-01-02
 
-The inspector uses [mcpm v0.57.0](https://github.com/getmcpm/cli/releases/tag/v0.57.0)
-from commit `2d7c731ef94dfa30f4cdd44523b301707ac18cf5`. The installed CLI files
+The inspector uses [mcpm v0.58.0](https://github.com/getmcpm/cli/releases/tag/v0.58.0)
+from commit `1f5bd3c10aec5ae3e6b105bc26813681d927ca84`. The installed CLI files
 matched the authenticated npm archive
-(`sha256:35f74b4de50a8a71466d75a8b94760255a65c5e8f6eab87b9b2858066e90942b`).
+(`sha256:6cf8993dc8da681614f537caf930f0b0d2eea4d47d90c479e3bf579a4429bc90`).
 
 The browser engine and published CLI agree on all 57 pinned cases.
 The inspector checks individual frames. The [recorded replay](https://getmcpm.github.io/guard-playground/replay/)
